@@ -74,6 +74,11 @@
       color: #888;
       margin-top: 10px;
     }
+
+    /* right align numbers like newsroom tables */
+    td.num {
+      text-align: right;
+    }
   </style>
 </head>
 
@@ -83,7 +88,7 @@
 
     <h2>NJ Housing Values by ZIP Code</h2>
     <div class="subtitle">
-      Home Price Changes Between Feb 2025 And Feb 2026
+      Home price changes between Feb 2025 and Feb 2026
     </div>
 
     <input type="text" id="search" placeholder="Search ZIP, place, or county..." />
@@ -116,10 +121,10 @@
   <script>
     let data = [];
 
-    // ✅ IMPORTANT: GitHub Pages-safe path
+    // load CSV (GitHub Pages safe)
     fetch("./housing_nj.csv")
       .then(res => {
-        if (!res.ok) throw new Error("CSV not found on GitHub Pages");
+        if (!res.ok) throw new Error("CSV not found");
         return res.text();
       })
       .then(text => {
@@ -129,16 +134,24 @@
           skipEmptyLines: true
         });
 
-        console.log("FIELDS DETECTED:", parsed.meta.fields);
-        console.log("FIRST ROW:", parsed.data[0]);
-
         data = parsed.data;
 
         renderTable(data);
       })
-      .catch(err => {
-        console.error("ERROR LOADING CSV:", err);
+      .catch(err => console.error("ERROR:", err));
+
+    // formatting helpers
+    function formatMoney(val) {
+      if (!val) return "";
+      return "$" + Number(val).toLocaleString(undefined, {
+        maximumFractionDigits: 0
       });
+    }
+
+    function formatPercent(val) {
+      if (val === null || val === undefined) return "";
+      return (Number(val) * 100).toFixed(1) + "%";
+    }
 
     function renderTable(rows) {
       const tbody = document.querySelector("#table tbody");
@@ -150,15 +163,16 @@
             <td>${r["ZIP code"] || r["ZIP Code"] || ""}</td>
             <td>${r["Place"] || ""}</td>
             <td>${r["County"] || ""}</td>
-            <td>${r["February 2025"] || ""}</td>
-            <td>${r["February 2026"] || ""}</td>
-            <td>${r["Percent change"] || ""}</td>
+
+            <td class="num">${formatMoney(r["February 2025"])}</td>
+            <td class="num">${formatMoney(r["February 2026"])}</td>
+            <td class="num">${formatPercent(r["Percent change"])}</td>
           </tr>
         `;
       });
     }
 
-    // Search
+    // search
     document.getElementById("search").addEventListener("input", e => {
       const val = e.target.value.toLowerCase();
 
