@@ -69,120 +69,137 @@
       background: #f7f7f7;
     }
 
+    td.num {
+      text-align: right;
+    }
+
     .note {
       font-size: 12px;
       color: #888;
       margin-top: 10px;
-    }
-
-    /* right align numbers like newsroom tables */
-    td.num {
-      text-align: right;
     }
   </style>
 </head>
 
 <body>
 
-  <div class="container">
+<div class="container">
 
-    <h2>NJ Housing Values by ZIP Code</h2>
-    <div class="subtitle">
-      Home price changes between Feb 2025 and Feb 2026
-    </div>
-
-    <input type="text" id="search" placeholder="Search ZIP, place, or county..." />
-
-    <div class="table-wrapper">
-      <table id="table">
-        <thead>
-          <tr>
-            <th>ZIP Code</th>
-            <th>Place</th>
-            <th>County</th>
-            <th>Feb 2025</th>
-            <th>Feb 2026</th>
-            <th>% Change</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </div>
-
-    <div class="note">
-      Source: housing_nj.csv
-    </div>
-
+  <h2>NJ Housing Values by ZIP Code</h2>
+  <div class="subtitle">
+    Home price changes between Feb 2025 and Feb 2026
   </div>
 
-  <!-- PapaParse -->
-  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <input type="text" id="search" placeholder="Search ZIP, place, or county..." />
 
-  <script>
-    let data = [];
+  <div class="table-wrapper">
+    <table id="table">
+      <thead>
+        <tr>
+          <th>ZIP Code</th>
+          <th>Place</th>
+          <th>County</th>
+          <th>Feb 2025</th>
+          <th>Feb 2026</th>
+          <th>% Change</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
 
-    // load CSV (GitHub Pages safe)
-    fetch("./housing_nj.csv")
-      .then(res => {
-        if (!res.ok) throw new Error("CSV not found");
-        return res.text();
-      })
-      .then(text => {
+  <div class="note">Source: housing_nj.csv</div>
 
-        const parsed = Papa.parse(text, {
-          header: true,
-          skipEmptyLines: true
-        });
+</div>
 
-        data = parsed.data;
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 
-        renderTable(data);
-      })
-      .catch(err => console.error("ERROR:", err));
+<script>
+let data = [];
 
-    // formatting helpers
-    function formatMoney(val) {
-      if (!val) return "";
-      return "$" + Number(val).toLocaleString(undefined, {
-        maximumFractionDigits: 0
-      });
-    }
+fetch("./housing_nj.csv")
+  .then(res => {
+    if (!res.ok) throw new Error("CSV not found");
+    return res.text();
+  })
+  .then(text => {
 
-    function formatPercent(val) {
-      if (val === null || val === undefined) return "";
-      return (Number(val) * 100).toFixed(1) + "%";
-    }
-
-    function renderTable(rows) {
-      const tbody = document.querySelector("#table tbody");
-      tbody.innerHTML = "";
-
-      rows.forEach(r => {
-        tbody.innerHTML += `
-          <tr>
-            <td>${r["ZIP code"] || r["ZIP Code"] || ""}</td>
-            <td>${r["Place"] || ""}</td>
-            <td>${r["County"] || ""}</td>
-
-            <td class="num">${formatMoney(r["February 2025"])}</td>
-            <td class="num">${formatMoney(r["February 2026"])}</td>
-            <td class="num">${formatPercent(r["Percent change"])}</td>
-          </tr>
-        `;
-      });
-    }
-
-    // search
-    document.getElementById("search").addEventListener("input", e => {
-      const val = e.target.value.toLowerCase();
-
-      const filtered = data.filter(r =>
-        JSON.stringify(r).toLowerCase().includes(val)
-      );
-
-      renderTable(filtered);
+    const parsed = Papa.parse(text, {
+      header: true,
+      skipEmptyLines: true
     });
-  </script>
+
+    console.log("COLUMNS FOUND:", parsed.meta.fields);
+
+    data = parsed.data;
+    renderTable(data);
+  })
+  .catch(err => console.error(err));
+
+function formatMoney(val) {
+  if (!val) return "";
+  return "$" + Number(val).toLocaleString(undefined, {
+    maximumFractionDigits: 0
+  });
+}
+
+function formatPercent(val) {
+  if (val === null || val === undefined || val === "") return "";
+
+  const num = Number(val);
+
+  // handles both 0.15 and 15 formats safely
+  const pct = num > 1 ? num : num * 100;
+
+  return pct.toFixed(1) + "%";
+}
+
+function renderTable(rows) {
+  const tbody = document.querySelector("#table tbody");
+  tbody.innerHTML = "";
+
+  rows.forEach(r => {
+
+    const zip = r["ZIP code"] || r["ZIP Code"];
+    const place = r["Place"];
+    const county = r["County"];
+
+    const v2025 =
+      r["Feb 2025"] ||
+      r["February 2025"];
+
+    const v2026 =
+      r["Feb 2026"] ||
+      r["February 2026"];
+
+    const change =
+      r["% Change"] ||
+      r["Percent change"];
+
+    tbody.innerHTML += `
+      <tr>
+        <td>${zip || ""}</td>
+        <td>${place || ""}</td>
+        <td>${county || ""}</td>
+        <td class="num">${formatMoney(v2025)}</td>
+        <td class="num">${formatMoney(v2026)}</td>
+        <td class="num">${formatPercent(change)}</td>
+      </tr>
+    `;
+  });
+}
+
+// search
+document.getElementById("search").addEventListener("input", e => {
+  const val = e.target.value.toLowerCase();
+
+  const filtered = data.filter(r =>
+    JSON.stringify(r).toLowerCase().includes(val)
+  );
+
+  renderTable(filtered);
+});
+</script>
 
 </body>
 </html>
