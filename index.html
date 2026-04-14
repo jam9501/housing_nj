@@ -12,7 +12,6 @@
       color: #111;
     }
 
- 
     .container {
       max-width: 900px;
       margin: 0 auto;
@@ -111,24 +110,34 @@
 
   </div>
 
+  <!-- PapaParse -->
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 
   <script>
     let data = [];
 
-    fetch("housing_nj.csv")
-      .then(res => res.text())
+    // ✅ IMPORTANT: GitHub Pages-safe path
+    fetch("./housing_nj.csv")
+      .then(res => {
+        if (!res.ok) throw new Error("CSV not found on GitHub Pages");
+        return res.text();
+      })
       .then(text => {
 
         const parsed = Papa.parse(text, {
           header: true,
-          delimiter: "",   
           skipEmptyLines: true
         });
+
+        console.log("FIELDS DETECTED:", parsed.meta.fields);
+        console.log("FIRST ROW:", parsed.data[0]);
 
         data = parsed.data;
 
         renderTable(data);
+      })
+      .catch(err => {
+        console.error("ERROR LOADING CSV:", err);
       });
 
     function renderTable(rows) {
@@ -138,7 +147,7 @@
       rows.forEach(r => {
         tbody.innerHTML += `
           <tr>
-            <td>${r["ZIP code"] || ""}</td>
+            <td>${r["ZIP code"] || r["ZIP Code"] || ""}</td>
             <td>${r["Place"] || ""}</td>
             <td>${r["County"] || ""}</td>
             <td>${r["February 2025"] || ""}</td>
@@ -149,13 +158,14 @@
       });
     }
 
+    // Search
     document.getElementById("search").addEventListener("input", e => {
       const val = e.target.value.toLowerCase();
 
       const filtered = data.filter(r =>
         JSON.stringify(r).toLowerCase().includes(val)
       );
-45r4e4623 
+
       renderTable(filtered);
     });
   </script>
